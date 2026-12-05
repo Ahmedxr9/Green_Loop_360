@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Green Loop 360 — النموذج التفاعلي ثلاثي الأبعاد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#09110e;--p:rgba(13,25,20,.82);--ln:rgba(52,211,153,.25);--g:#34d399;--t:#eef5f0;--m:#9db5a8}
+*{box-sizing:border-box;font-family:'Cairo',sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#162922,#09110e);color:var(--t)}
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#c{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;outline:0}
+.p{background:var(--p);backdrop-filter:blur(10px);border:1px solid var(--ln);border-radius:16px;box-shadow:0 10px 30px #0006}
+header{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));inset-inline:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none;z-index:5}
+header>*{pointer-events:auto}
+.brand{padding:8px 14px}.brand b{font-size:18px;font-weight:800;color:var(--g)}.brand small{display:block;color:var(--m);font-size:12px}
+.row{display:flex;gap:6px;flex-wrap:wrap;padding:6px}
+button{cursor:pointer;border:1px solid var(--ln);background:#12261e;color:var(--t);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700}
+button.on,button:hover{background:#0f6b4a}
+#dash{position:fixed;top:calc(84px + env(safe-area-inset-top,0px));inset-inline-start:10px;width:290px;max-height:60vh;overflow:auto;padding:12px;z-index:4;font-size:13px}
+#dash summary{font-weight:800;color:var(--g);cursor:pointer;font-size:15px}
+.kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #ffffff12}.kv span:first-child{color:var(--m)}
+.bar{height:7px;background:#ffffff18;border-radius:9px;overflow:hidden;margin:2px 0 6px}.bar i{display:block;height:100%;background:var(--g);width:0;transition:width .4s}
+#al{display:none;margin-top:8px;padding:8px;border-radius:10px;background:#7c2d12;font-weight:700}
+#info{position:fixed;inset-inline-end:10px;top:calc(84px + env(safe-area-inset-top,0px));width:280px;padding:12px;z-index:4;font-size:13px;line-height:1.6}
+#info h3{margin:0 0 4px;color:var(--g);font-size:16px}
+#bar{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));inset-inline:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;z-index:5}
+#bar .p{padding:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}#bar small{color:var(--m);padding:0 6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+@media(max-width:700px){#dash,#info{width:calc(50% - 14px);font-size:11px}#info{top:auto;bottom:130px}#dash{max-height:34vh}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script></head><body>
+<div id="c"></div>
+<header><div class="p brand"><b>Green Loop 360 · 3D Twin</b><small>محاكاة تفاعلية لوحدة الفرز والفرم الذكية</small></div>
+<div class="p row" id="modes"><button data-m="xray" class="on">منظر مكشوف</button><button data-m="closed">التصميم المغلق</button><button data-m="explode">تفكيك الأجزاء</button></div></header>
+<details class="p" id="dash" open><summary>لوحة البيانات اللحظية (Dashboard)</summary>
+<div class="kv"><span>الوزن الكلي (Load Cell)</span><b id="dw">0.00 kg</b></div>
+<div class="kv"><span>آخر إدخال</span><b id="dl">—</b></div>
+<div id="db"></div>
+<div class="kv"><span>المحرك (12V)</span><b id="dm">خامل</b></div>
+<div class="kv"><span>بوابة التوجيه (Servo)</span><b id="dg">0°</b></div>
+<div class="kv"><span>البطارية / الشمس</span><b>12.4V · شحن شمسي</b></div>
+<div class="kv"><span>ESP32 Wi-Fi</span><b style="color:var(--g)">متصل</b></div>
+<div id="al"></div></details>
+<div class="p" id="info"><h3>اضغط على أي جزء</h3>دوّر المجسم بالماوس أو اللمس، واضغط على أي مكوّن لعرض وظيفته. القيم المعروضة محاكاة توضيحية.</div>
+<div id="bar"><div class="p"><small>أدخل مخلفات:</small>
+<button data-c="plastic"><i class="dot" style="background:#2f6fdb"></i>بلاستيك (فرم)</button><button data-c="paper"><i class="dot" style="background:#e0b341"></i>ورق (فرم)</button><button data-c="metal"><i class="dot" style="background:#9aa4ad"></i>معدن (فصل)</button><button data-c="glass"><i class="dot" style="background:#2e9b57"></i>زجاج (فصل)</button><button id="jam">محاكاة انحشار</button><button id="rst">تفريغ الحاويات</button></div>
+<div class="p"><small>الكاميرا:</small><button data-v="0">عامة</button><button data-v="1">الفرم</button><button data-v="2">الإلكترونيات</button><button data-v="3">البوابة</button></div></div>
+<script>
+const $=i=>document.getElementById(i),T=THREE;
+const R=new T.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));$('c').appendChild(R.domElement);
+const S=new T.Scene(),Cam=new T.PerspectiveCamera(42,1,.1,100);Cam.position.set(6.5,4.8,8);
+const O=new T.OrbitControls(Cam,R.domElement);O.target.set(0,1.8,0);O.enableDamping=true;O.maxPolarAngle=Math.PI*.52;O.minDistance=3;O.maxDistance=16;
+S.add(new T.AmbientLight(0xffffff,.65));const dl=new T.DirectionalLight(0xffffff,.9);dl.position.set(5,9,6);S.add(dl);S.add(new T.HemisphereLight(0xbfffe0,0x103020,.35));
+const fl=new T.Mesh(new T.CircleGeometry(7,48).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x10241c}));S.add(fl);const gh=new T.GridHelper(14,28,0x1f6b4a,0x163a2c);gh.position.y=.01;S.add(gh);
+const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o));
+const shellMats=[];const SM=c=>{const m=M(c,{transparent:true});shellMats.push(m);return m};
+function box(w,h,d,m,x,y,z,p){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(p||S).add(o);return o}
+const parts=[];function reg(o,title,desc,off){o.userData.title=title;o.userData.desc=desc;parts.push({o,b:o.position.clone(),off:new T.Vector3(...off)});return o}
+function cvs(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x);const t=new T.CanvasTexture(c);return{t,x,w,h,f}}
+// shell
+const sh=SM(0xe9ece4),dk=M(0x2a3a34);
+box(4.7,.3,3.1,dk,0,.15,0);
+const front=new T.Group();S.add(front);
+const fp=box(4.4,2.7,.08,sh,0,1.65,1.4,front);fp.userData.shell=1;
+const back=box(4.4,2.7,.08,sh,0,1.65,-1.4);back.userData.shell=1;
+const L=box(.08,2.7,2.8,sh,-2.2,1.65,0);L.userData.shell=1;const Rw=box(.08,2.7,2.8,sh,2.2,1.65,0);Rw.userData.shell=1;
+const roof=box(4.4,.08,2.8,sh,0,3.02,0);roof.userData.shell=1;
+reg(front,'اللوحة الأمامية','واجهة المستخدم: شاشة عرض وأزرار اختيار النوع وأبواب الحاويات الأربعة بألوان وأيقونات واضحة.',[0,0,3]);
+reg(back,'الهيكل الخلفي','هيكل منخفض التكلفة، سهل التنظيف والصيانة، وقابل لزيادة السعة مستقبلًا.',[0,0,-3]);
+reg(L,'الجدار الجانبي','جدران الوحدة: تحمي المكونات وتوفّر أمانًا للمستخدم.',[-3,0,0]);reg(Rw,'الجدار الجانبي','جدران الوحدة: تحمي المكونات وتوفّر أمانًا للمستخدم.',[3,0,0]);
+// hopper + solar
+const hop=new T.Mesh(new T.CylinderGeometry(1.5,.55,.9,4,1,true),new T.MeshStandardMaterial({color:0xc9d3cc,side:T.DoubleSide,metalness:.4,roughness:.4}));hop.rotation.y=Math.PI/4;hop.position.set(0,3.5,0);S.add(hop);
+reg(hop,'فتحة الإدخال الموحدة','نقطة واحدة لاستقبال 4 أنواع من المخلفات (بلاستيك، ورق، معدن، زجاج). يفتح الباب الداخلي بعد اختيار النوع.',[0,2.2,0]);
+const sol=box(1.2,.06,2.2,M(0x1d4fa8,{metalness:.6,roughness:.25,emissive:0x0a2250}),1.65,3.16,0);sol.rotation.z=-.12;
+reg(sol,'لوحة الطاقة الشمسية','تدعم التشغيل وتقلل تكلفة الكهرباء، وتشحن بطارية Li-ion 3S.',[2,1.5,0]);
+// screen, buttons, QR, doors
+const scr=cvs(512,256,x=>{});const scrM=new T.MeshBasicMaterial({map:scr.t});
+scr.draw=(a,b,c)=>{const x=scr.x;x.fillStyle='#04201a';x.fillRect(0,0,512,256);x.fillStyle='#34d399';x.textAlign='center';x.font='700 34px Cairo,sans-serif';x.fillText(a,256,60);x.fillStyle='#fff';x.font='800 64px Cairo,sans-serif';x.fillText(b,256,150);x.fillStyle='#9db5a8';x.font='600 30px Cairo,sans-serif';x.fillText(c,256,215);scr.t.needsUpdate=true};
+const sc=new T.Mesh(new T.PlaneGeometry(1.5,.75),scrM);sc.position.set(0,2.3,1.45);front.add(sc);
+const bz=box(1.6,.85,.04,M(0x111815),0,2.3,1.44,front);
+const CAT={plastic:{n:'بلاستيك',c:0x2f6fdb,s:1,b:0,w:.30},paper:{n:'ورق',c:0xe0b341,s:1,b:1,w:.35},metal:{n:'معدن',c:0x9aa4ad,s:0,b:2,w:.45},glass:{n:'زجاج',c:0x2e9b57,s:0,b:3,w:.80}};
+const BX=[-1.65,-.55,.55,1.65],BN=['Flakes بلاستيك','ورق مفروم','معادن','زجاج'],K=Object.keys(CAT);
+K.forEach((k,i)=>{const d=CAT[k],bt=new T.Mesh(new T.CylinderGeometry(.11,.11,.07,20).rotateX(Math.PI/2),M(d.c,{emissive:d.c,emissiveIntensity:.35}));bt.position.set(-.6+i*.4,1.78,1.47);bt.userData.cat=k;bt.userData.title='زر '+d.n;bt.userData.desc='اضغط لتجربة إدخال '+d.n+(d.s?' (يُفرم)':' (يُفصل دون فرم)')+'.';front.add(bt);
+const lb=cvs(256,200,x=>{x.fillStyle='#'+d.c.toString(16).padStart(6,'0');x.fillRect(0,0,256,200);x.fillStyle=k=='paper'||k=='metal'?'#10201a':'#fff';x.textAlign='center';x.font='800 56px Cairo,sans-serif';x.fillText(d.n,128,95);x.font='700 34px Cairo,sans-serif';x.fillText('♻',128,150)});
+const lm=new T.MeshBasicMaterial({map:lb.t,transparent:true});shellMats.push(lm);const lp=new T.Mesh(new T.PlaneGeometry(.94,.74),lm);lp.position.set(BX[i],.82,1.45);lp.userData.shell=1;front.add(lp)});
+const qr=cvs(128,128,x=>{x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#0f3d2e';let s=7;for(let i=0;i<14;i++)for(let j=0;j<14;j++){s=(s*9301+49297)%233280;if(s%2)x.fillRect(8+i*8,8+j*8,8,8)}[[8,8],[88,8],[8,88]].forEach(p=>{x.fillRect(p[0],p[1],32,32);x.fillStyle='#fff';x.fillRect(p[0]+6,p[1]+6,20,20);x.fillStyle='#0f3d2e';x.fillRect(p[0]+11,p[1]+11,10,10)})});
+const qp=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.MeshBasicMaterial({map:qr.t}));qp.position.set(1.65,2.3,1.45);qp.userData.title='رمز QR التوعوي';qp.userData.desc='يعرّف المستخدم بطريقة الفرز الصحيحة ويربطه بالمنصة وصفحة المشروع.';front.add(qp);
+sc.userData.title='شاشة العرض (OLED/LCD)';sc.userData.desc='تعرض نوع المخلفات المختارة والوزن المقاس وحالة الوحدة.';
+// bins
+const fills=[],bins=[];
+BX.forEach((x,i)=>{const g=new T.Group();g.position.set(x,0,0);const col=CAT[K[i]].c;
+const e=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(.96,1.05,1.6)),new T.LineBasicMaterial({color:col}));e.position.y=.85;g.add(e);
+const gm=new T.Mesh(new T.BoxGeometry(.96,1.05,1.6),M(col,{transparent:true,opacity:.14}));gm.position.y=.85;g.add(gm);
+const f=new T.Mesh(new T.BoxGeometry(.86,1,1.5).translate(0,.5,0),M(col,{roughness:.8}));f.position.set(0,.33,0);f.scale.y=.001;g.add(f);fills.push(f);S.add(g);bins.push(g);
+reg(g,'حاوية '+BN[i],i<2?'تستقبل '+BN[i]+' بعد الفرم داخل الوحدة، مفصولة عن بقية الفئات وسهلة التفريغ.':'تستقبل '+BN[i]+' مباشرة دون فرم، مفصولة لحماية الشفرات والحفاظ على نقاء الخامة.',[0,-.2,2.2])});
+// ultrasonic
+const us=new T.Group();BX.forEach(x=>{[-.2,.2].forEach(dz=>{const c=new T.Mesh(new T.CylinderGeometry(.09,.09,.1,16),M(0xb8c0c6,{metalness:.7}));c.position.set(x+dz*.6,1.42,.1);us.add(c)});box(.5,.05,.22,M(0x1f6feb),x,1.48,.1,us)});S.add(us);
+reg(us,'حساسات الامتلاء (Ultrasonic)','حساس لكل حاوية يقيس مستوى الامتلاء ويرسل تنبيهًا إلى الـ Dashboard قبل الامتلاء لتحديد أنسب وقت للتفريغ.',[0,.9,1]);
+// load cell + gate + servo
+const lc=new T.Group();box(1.3,.1,.9,M(0xd5d9dc,{metalness:.6}),0,2.62,0,lc);box(.9,.14,.2,M(0x8d949a,{metalness:.7}),0,2.5,-.55,lc);S.add(lc);
+reg(lc,'حساس الوزن (Load Cell)','يقيس وزن كل إدخال ويسجله لحظيًا ثم يعرضه على الشاشة والـ Dashboard.',[0,.8,0]);
+const gate=new T.Group();gate.position.set(0,2.3,0);const gp=box(1.5,.07,.9,M(0xe05d2e),0,0,0,gate);S.add(gate);
+const sv=new T.Group();box(.35,.3,.3,M(0x1d2f5c),0,0,0,sv);box(.12,.12,.1,M(0xdddddd),.22,0,0,sv);sv.position.set(0,2.3,-.75);S.add(sv);
+reg(gate,'بوابة التوجيه (Servo)','تميل يسارًا إلى وحدة الفرم للبلاستيك والورق، ويمينًا إلى مسار الفصل للمعدن والزجاج.',[0,.4,1.5]);reg(sv,'محرك السيرفو','يحرك بوابة التوجيه حسب النوع الذي اختاره المستخدم.',[0,.4,-1.5]);
+// shredder + motor
+const sh2=new T.Group();sh2.position.set(-1.1,1.95,0);const dr=[];
+[-.34,.34].forEach(x=>{const g=new T.Group();g.position.x=x;g.add(new T.Mesh(new T.CylinderGeometry(.28,.28,1.7,12).rotateX(Math.PI/2),M(0x56606a,{metalness:.8,roughness:.35})));for(let z=-.7;z<=.71;z+=.28)g.add(new T.Mesh(new T.CylinderGeometry(.4,.4,.07,10).rotateX(Math.PI/2),M(0xc7ced4,{metalness:.9,roughness:.25})).translateZ(z));sh2.add(g);dr.push(g)});S.add(sh2);
+reg(sh2,'وحدة الفرم','أسطوانتان بشفرات تفرمان البلاستيك والورق فقط لتقليل الحجم؛ المعدن والزجاج لا يدخلان المفرمة لحماية الشفرات والمستخدم.',[-1.2,.3,0]);
+const mo=new T.Mesh(new T.CylinderGeometry(.24,.24,.55,18).rotateZ(Math.PI/2),M(0xd9822b,{metalness:.5}));mo.position.set(-1.88,1.95,0);S.add(mo);
+reg(mo,'محرك الفرم (12V)','محرك عالي العزم مع حماية من زيادة التيار وعكس دوران تلقائي عند الانحشار.',[-1.4,0,0]);
+// electronics
+const es=new T.Group();box(1,.62,.05,M(0x1d6b4a),0,0,0,es);box(.35,.3,.06,M(0x111111),0,0,.03,es);box(.5,.12,.07,M(0xc9d3cc,{metalness:.8}),-.1,.22,.04,es);es.position.set(0,2.0,-1.3);S.add(es);
+reg(es,'ESP32 (وحدة التحكم)','يقرأ الحساسات ويتحكم في الباب والسيرفو والمحرك، ويرسل البيانات عبر Wi-Fi إلى لوحة المتابعة.',[0,0,-1.6]);
+const bt=box(1.1,.45,.55,M(0x22262b),1.55,1.75,-1.0);reg(bt,'بطارية Li-ion 3S','تغذي الإلكترونيات والمحرك (12V) وتُشحن من اللوحة الشمسية.',[1.3,0,-1.4]);
+// item + engine
+const tws=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms)),ez=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+function tw(o,to,ms){return new Promise(r=>{const f={};for(const k in to)f[k]=o[k];tws.push({o,f,to,t:performance.now(),ms,r})})}
+const W=[0,0,0,0],CAP=3;let busy=0,jam=0,spin=0,tot=0,mode='xray',ek=0,so=.18,lastN='—';
+function ui(){$('dw').textContent=tot.toFixed(2)+' kg';$('dl').textContent=lastN;$('db').innerHTML=BN.map((n,i)=>{const p=Math.min(100,W[i]/CAP*100);return`<div class="kv" style="border:0;padding:2px 0"><span>${n}</span><b>${p.toFixed(0)}%</b></div><div class="bar"><i style="width:${p}%;background:${p>=80?'#f97316':'#34d399'}"></i></div>`}).join('');
+const hi=W.findIndex(w=>w/CAP>=.8),a=$('al');a.style.display=hi<0?'none':'block';if(hi>=0)a.textContent='تنبيه: حاوية '+BN[hi]+(W[hi]>=CAP?' ممتلئة':' قاربت الامتلاء')+' — جدولة التفريغ'}
+const scrShow=(a,b,c)=>scr.draw(a,b,c);
+async function run(k){if(busy)return;const d=CAT[k];if(W[d.b]>=CAP){scrShow('الحاوية ممتلئة',d.n,'يرجى التفريغ');return}busy=1;
+scrShow('تم اختيار النوع',d.n,'الباب مفتوح');const it=new T.Mesh(new T.BoxGeometry(.42,.42,.42),M(d.c));it.position.set(0,4.6,0);S.add(it);
+await tw(it.position,{y:2.78},700);const w=d.w*(.8+Math.random()*.4);scrShow('جاري الوزن…',w.toFixed(2)+' kg',d.n);await sleep(650);
+await tw(gate.rotation,{z:d.s?.5:-.5},350);$('dg').textContent=d.s?'مسار الفرم (30°)':'مسار الفصل (−30°)';
+if(d.s){await tw(it.position,{x:-1.1,y:2.5},500);$('dm').textContent='يعمل · فرم';scrShow('جاري الفرم…',w.toFixed(2)+' kg',d.n);spin=1;
+if(jam){jam=0;await sleep(500);$('dm').textContent='انحشار! حماية التيار';scrShow('انحشار','⚠','عكس الدوران');spin=-1;await sleep(1000);spin=1;$('dm').textContent='يعمل · فرم'}
+await Promise.all([tw(it.position,{y:2.0},1100),tw(it.scale,{x:.35,y:.35,z:.35},1300)]);spin=0;$('dm').textContent='خامل';
+await tw(it.position,{x:BX[d.b],y:1.2},400)}
+else{await tw(it.position,{x:1.1,y:2.45},450);await tw(it.position,{x:BX[d.b],y:1.2},500)}
+W[d.b]+=w;tot+=w;lastN=d.n+' '+w.toFixed(2)+' kg';const lv=Math.min(1,W[d.b]/CAP);await Promise.all([tw(it.position,{y:.45+lv*.8},300),tw(fills[d.b].scale,{y:Math.max(.001,lv*.95)},500)]);
+S.remove(it);await tw(gate.rotation,{z:0},300);$('dg').textContent='0° (جاهز)';scrShow('تم التسجيل',w.toFixed(2)+' kg',d.n+' ← Dashboard');ui();await sleep(900);scrShow('اختر نوع المخلفات','♻','Green Loop 360');busy=0}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c));
+$('jam').onclick=e=>{jam=1;e.target.textContent='سيحدث انحشار في الفرم القادم'};
+$('rst').onclick=()=>{if(busy)return;W.fill(0);tot=0;lastN='—';fills.forEach(f=>f.scale.y=.001);ui();$('jam').textContent='محاكاة انحشار'};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x==b));so=mode=='closed'?1:.14});
+const V=[[[6.5,4.8,8],[0,1.8,0]],[[-3.6,3.2,4.2],[-1.1,1.9,0]],[[3.5,3,-5.5],[0,1.8,-1]],[[0,4.3,5.2],[0,2.3,0]]];
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=V[+b.dataset.v];tw(Cam.position,{x:v[0][0],y:v[0][1],z:v[0][2]},900);tw(O.target,{x:v[1][0],y:v[1][1],z:v[1][2]},900)});
+const RC=new T.Raycaster(),mv=new T.Vector2();let dn;
+R.domElement.onpointerdown=e=>dn=[e.clientX,e.clientY];
+R.domElement.onpointerup=e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;const r=R.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);RC.setFromCamera(mv,Cam);
+const h=RC.intersectObjects(S.children,true).filter(x=>!(x.object.userData.shell&&so<.5));for(const x of h){let o=x.object;while(o&&!o.userData.title)o=o.parent;if(!o)continue;if(o.userData.cat){run(o.userData.cat)}$('info').innerHTML='<h3>'+o.userData.title+'</h3>'+o.userData.desc;break}};
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);Cam.aspect=w/h;Cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+let last=performance.now();
+(function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+for(let i=tws.length-1;i>=0;i--){const t=tws[i],u=Math.min(1,(now-t.t)/t.ms),e=ez(u);for(const k in t.to)t.o[k]=t.f[k]+(t.to[k]-t.f[k])*e;if(u>=1){tws.splice(i,1);t.r()}}
+const sp=spin*dt*9;dr[0].rotation.z+=sp;dr[1].rotation.z-=sp;mo.rotation.x+=sp;
+const et=mode=='explode'?1:0;ek+=(et-ek)*.08;parts.forEach(p=>p.o.position.copy(p.b).addScaledVector(p.off,ek));
+shellMats.forEach(m=>{m.opacity+=(so-m.opacity)*.12;m.depthWrite=m.opacity>.95});
+O.update();R.render(S,Cam)})(last);
+document.fonts.ready.then(()=>{scrShow('اختر نوع المخلفات','♻','Green Loop 360')});scrShow('اختر نوع المخلفات','♻','Green Loop 360');ui();if(innerWidth<700)$('dash').open=false;
+</script></body></html>
